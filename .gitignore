@@ -1,0 +1,20 @@
+# 数据文件不入库（体积大，脚本会自动下载）
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+
+# Notebook 检查点
+.ipynb_checkpoints/
