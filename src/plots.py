@@ -64,7 +64,7 @@ def plot_monthly(ov: pd.DataFrame):
     h1, l1 = ax1.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
     ax1.legend(h1 + h2, l1 + l2, loc="upper left", frameon=False, fontsize=9)
-    return _save(fig, "01_月度销售额与订单数.png")
+    return _save(fig, "01_monthly_sales_orders.png")
 
 
 def plot_return_rate(ov: pd.DataFrame):
@@ -90,7 +90,7 @@ def plot_return_rate(ov: pd.DataFrame):
     ax.set_xticklabels(x[::2], rotation=45, ha="right", fontsize=9)
     ax.legend(frameon=False, fontsize=9, loc="upper left")
     _style(ax)
-    return _save(fig, "02_退货率趋势.png")
+    return _save(fig, "02_return_rate_trend.png")
 
 
 def plot_pareto(sku: pd.DataFrame, top_n: int = 30):
@@ -114,7 +114,7 @@ def plot_pareto(sku: pd.DataFrame, top_n: int = 30):
     ax1.set_title(f"TOP{top_n} SKU 帕累托图：累计仅占 {top['cum_share'].iloc[-1]:.1%} 销售额，"
                   f"商品结构高度分散", fontsize=13, pad=12, loc="left")
     ax1.legend(frameon=False, fontsize=9, loc="upper right")
-    return _save(fig, "03_ABC帕累托图.png")
+    return _save(fig, "03_abc_pareto.png")
 
 
 def plot_return_sku(rs: pd.DataFrame, top_n: int = 12):
@@ -131,7 +131,7 @@ def plot_return_sku(rs: pd.DataFrame, top_n: int = 12):
     ax.set_title(f"退货金额 TOP{top_n} SKU：定位退货集中点", fontsize=13, pad=12, loc="left")
     ax.tick_params(axis="y", labelsize=8.5)
     _style(ax)
-    return _save(fig, "04_退货TOP_SKU.png")
+    return _save(fig, "04_top_return_sku.png")
 
 
 def plot_rfm(seg: pd.DataFrame):
@@ -150,7 +150,7 @@ def plot_rfm(seg: pd.DataFrame):
     ax.set_title("RFM 客户分层：谁在贡献收入", fontsize=13, pad=12, loc="left")
     ax.legend(frameon=False, fontsize=9)
     _style(ax)
-    return _save(fig, "05_RFM客户分层.png")
+    return _save(fig, "05_rfm_segments.png")
 
 
 def plot_matrix(mat: pd.DataFrame):
@@ -176,4 +176,4 @@ def plot_matrix(mat: pd.DataFrame):
         s.set_visible(False)
     ax.set_title("备货策略矩阵：SKU 价值 × 需求稳定性", fontsize=13, pad=12, loc="left")
     fig.colorbar(im, ax=ax, label="销售额占比（%）", fraction=0.035)
-    return _save(fig, "06_备货策略矩阵.png")
+    return _save(fig, "06_stocking_matrix.png")

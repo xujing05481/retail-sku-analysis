@@ -5,7 +5,7 @@
 
 数据来源：[UCI Machine Learning Repository · Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)（CC BY 4.0）
 
-![月度销售额与订单数](reports/figures/01_月度销售额与订单数.png)
+![月度销售额与订单数](reports/figures/01_monthly_sales_orders.png)
 
 ---
 
@@ -24,26 +24,26 @@
 
 **① SKU 结构极度分散，"抓大放小"在这里不成立**
 
-![ABC帕累托图](reports/figures/03_ABC帕累托图.png)
+![ABC帕累托图](reports/figures/03_abc_pareto.png)
 
 TOP30 SKU 累计只占 13.2%，第一名 22423（三层蛋糕架）也只有 1.78% 份额。含义：**没有一个 SKU 能决定生死，但 4,500+ SKU 的管理成本极高**，需要按 ABC 分层投入管理精力，而不是平均用力。
 
 **② 退货有两个明确的集中点：时间点和 SKU**
 
-![退货率趋势](reports/figures/02_退货率趋势.png)
+![退货率趋势](reports/figures/02_return_rate_trend.png)
 
-![退货TOP_SKU](reports/figures/04_退货TOP_SKU.png)
+![退货TOP_SKU](reports/figures/04_top_return_sku.png)
 
 - 时间上：每年 1 月退货率都会抬升（2011-01 达 13.7%），是节后退货潮；
 - 商品上：23166 退货率 48.9%，47566B 派对彩旗 21.6%，21108 法兰绒 20.3% —— 这些是**可归因、可改进**的具体问题（易碎/色差/描述不符）。
 
 **③ 客户收入高度集中，运营重心应放在 21% 的人身上**
 
-![RFM客户分层](reports/figures/05_RFM客户分层.png)
+![RFM客户分层](reports/figures/05_rfm_segments.png)
 
 **④ 备货策略：按"价值 × 稳定性"分九宫格，而不是一刀切**
 
-![备货策略矩阵](reports/figures/06_备货策略矩阵.png)
+![备货策略矩阵](reports/figures/06_stocking_matrix.png)
 
 A 类高波动 497 个 SKU 贡献 28.1% 销售额，A 类波动品 398 个贡献 36.3%，两者合计 64% —— 这才是备货真正的难点；C 类高波动 2,193 个 SKU 只贡献 4.5%，应优先汰换清库。
 
