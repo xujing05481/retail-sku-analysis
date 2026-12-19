@@ -80,10 +80,10 @@ def main() -> None:
           "> WAPE = 绝对误差合计 / 实际销量合计；MAE 为每周每 SKU 平均绝对误差；偏差率 > 0 表示系统性高估。\n",
           "\n## 滚动 4 折回测（每折 12 周，训练集只用到该折起点之前）\n",
           fold_table.to_markdown(), "\n",
-          "> 折内日期为该折测试窗口的起点周五所在周；均值与标准差在 4 折之间计算。\n",
-          "\n## 库存策略对比（4 折合并 48 周，LT=2 周，目标服务水平 95%，z=1.65）\n",
+          "> 折内日期为该折测试窗口的起始周（周一）；均值与标准差在 4 折之间计算。\n",
+          "\n## 库存策略对比（4 折分别仿真后取平均；LT=2 周，目标服务水平 95%，z=1.65）\n",
           summary.to_markdown(), "\n",
-          f"> 「服务水平对齐」= 把经验固定策略的安全库存系数放大 {summary.attrs.get('z_multiplier', float('nan')):.1f} 倍，"
+          f"> 「服务水平对齐」= 把经验固定策略的安全库存系数放大（各折平均 {summary.attrs.get('z_multiplier', float('nan')):.1f} 倍），"
           "使其服务水平追平预测驱动策略后的库存占用，用来回答「同样的服务水平下能省多少库存」。\n"]
     (REPORTS / "forecast_results.md").write_text("\n".join(md), encoding="utf-8")
 
