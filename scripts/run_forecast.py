@@ -5,6 +5,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 from src import forecast, inventory
@@ -42,26 +43,45 @@ def main() -> None:
     wk = forecast.load_weekly()
     feat = forecast.add_features(wk)
 
+    # 1) 单折回测（最后 12 周）用于画图，看清具体曲线
     pred, metrics, _ = forecast.backtest(feat)
     plot_forecast(pred)
 
-    # 训练期（回测窗口之前）作为历史基准
-    cut = sorted(pred["week"].unique())[0]
-    hist = feat[(feat["week"] < cut) & feat["lag4"].notna()]
+    # 2) 滚动 4 折回测，验证 0.5 左右的 WAPE 不是单窗口的运气
+    pooled, fold_table, fold_long = forecast.backtest_folds(feat)
 
-    per_sku, summary = inventory.compare_policies(pred, hist)
+    # 3) 库存仿真：逐折分别仿真（每折只用该折之前的数据当历史基准），再对 4 折取平均
+    summaries, per_skus = [], []
+    for f, g in pooled.groupby("fold"):
+        hist_f = feat[(feat["week"] < g["week"].min()) & feat["lag4"].notna()]
+        per_sku_f, s_f = inventory.compare_policies(g, hist_f)
+        per_skus.append(per_sku_f.assign(fold=f))
+        summaries.append(s_f)
+    LABELS = ["加权服务水平", "加权平均库存(件)", "缺货周次合计"]
+    mean_vals = np.mean([[s.loc[l].to_numpy(float) for l in LABELS] for s in summaries], axis=0)
+    summary = pd.DataFrame(
+        {c: mean_vals[:, i] for i, c in enumerate(summaries[0].columns)}, index=LABELS)
+    summary.attrs["z_multiplier"] = float(np.mean([s.attrs.get("z_multiplier", np.nan)
+                                                  for s in summaries]))
+    print("\n[inventory] 4 折平均后的策略对比：")
+    print(summary.round(3).to_string())
     inventory.plot_compare(summary)
+    per_sku = pd.concat(per_skus, axis=0)
 
-    pred.to_csv(DATA_PROCESSED / "f_forecast_backtest.csv", index=False, encoding="utf-8-sig")
+    pooled.to_csv(DATA_PROCESSED / "f_forecast_backtest.csv", index=False, encoding="utf-8-sig")
     metrics.to_csv(DATA_PROCESSED / "f_forecast_metrics.csv", encoding="utf-8-sig")
+    fold_table.to_csv(DATA_PROCESSED / "f_forecast_folds.csv", encoding="utf-8-sig")
     per_sku.to_csv(DATA_PROCESSED / "f_inventory_per_sku.csv", encoding="utf-8-sig")
     summary.to_csv(DATA_PROCESSED / "f_inventory_summary.csv", encoding="utf-8-sig")
 
     md = ["# 预测与库存策略结果（自动生成）\n",
-          "## 回测指标（最后 12 周，单步滚动预测）\n",
+          "## 单折回测（最后 12 周，用于画图）\n",
           metrics.to_markdown(), "\n",
           "> WAPE = 绝对误差合计 / 实际销量合计；MAE 为每周每 SKU 平均绝对误差；偏差率 > 0 表示系统性高估。\n",
-          "\n## 库存策略对比（LT=2 周，目标服务水平 95%，z=1.65）\n",
+          "\n## 滚动 4 折回测（每折 12 周，训练集只用到该折起点之前）\n",
+          fold_table.to_markdown(), "\n",
+          "> 折内日期为该折测试窗口的起点周五所在周；均值与标准差在 4 折之间计算。\n",
+          "\n## 库存策略对比（4 折合并 48 周，LT=2 周，目标服务水平 95%，z=1.65）\n",
           summary.to_markdown(), "\n",
           f"> 「服务水平对齐」= 把经验固定策略的安全库存系数放大 {summary.attrs.get('z_multiplier', float('nan')):.1f} 倍，"
           "使其服务水平追平预测驱动策略后的库存占用，用来回答「同样的服务水平下能省多少库存」。\n"]

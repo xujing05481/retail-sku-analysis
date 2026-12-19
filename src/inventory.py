@@ -95,7 +95,7 @@ def compare_policies(pred: pd.DataFrame, hist: pd.DataFrame) -> pd.DataFrame:
     # 再看它需要压多少库存——这才是两套策略的公平比法。
     fill_pred_w = np.average(r["fill_pred"], weights=r["demand"])
     best = None
-    for k in np.arange(0.5, 21.01, 0.1):
+    for k in np.arange(0.5, 51.01, 0.1):
         fills, invs, ws = [], [], []
         for demand, mu_base, sd_base in series:
             s = _simulate_one(demand, np.full_like(demand, mu_base), sd_base, z=Z * k)
@@ -159,9 +159,9 @@ def plot_compare(summary: pd.DataFrame):
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
         ax.grid(axis="x", visible=False)
-    fig.suptitle("库存策略对比：预测驱动 vs 经验固定（提前期 2 周，目标服务水平 95%）",
+    fig.suptitle("库存策略对比：预测驱动 vs 经验固定（4 折平均，提前期 2 周）",
                  fontsize=12, x=0.02, ha="left")
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
     p = FIG_DIR / "08_inventory_policy_compare.png"
     fig.savefig(p, dpi=150)
     plt.close(fig)

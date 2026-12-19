@@ -87,15 +87,11 @@ LGBM_PARAMS = dict(
 )
 
 
-def backtest(df: pd.DataFrame, horizon: int = HORIZON):
-    """时间切分回测：返回 (预测明细, 指标表)。"""
+def _fold_pred(d: pd.DataFrame, cut) -> pd.DataFrame:
+    """在某个时间切点上训练并预测其后 horizon 周，返回含三种预测的明细。"""
     from lightgbm import LGBMRegressor
 
-    d = df.dropna(subset=["lag4"]).copy()
-    weeks = sorted(d["week"].unique())
-    cut = weeks[-horizon]
     train, test = d[d["week"] < cut], d[d["week"] >= cut]
-
     model = LGBMRegressor(**LGBM_PARAMS)
     # 销量右偏严重，直接回归被大促周带偏；log1p 目标让模型更关注相对误差
     model.fit(train[FEATURES], np.log1p(train["qty"].to_numpy(float)),
@@ -107,7 +103,6 @@ def backtest(df: pd.DataFrame, horizon: int = HORIZON):
     tail_pred = np.clip(np.expm1(model.predict(tail[FEATURES])), 0, None)
     corr = float(tail["qty"].sum() / max(tail_pred.sum(), 1e-9))
     corr = float(np.clip(corr, 0.7, 1.6))
-    print(f"[forecast] log 目标还原的偏差标定系数 = {corr:.3f}")
 
     pred = np.clip(np.expm1(model.predict(test[FEATURES])) * corr, 0, None)
 
@@ -121,15 +116,56 @@ def backtest(df: pd.DataFrame, horizon: int = HORIZON):
     out["y_lgbm"] = pred
     out["y_ma4"] = ma4                                # 基线1：近4周均值
     out["y_naive"] = out["lag1"].fillna(0)             # 基线2：上周值
+    out.attrs["corr"] = corr
+    return out
 
-    rows = []
-    for name, col in [("融合模型（LGBM+4周均值）", "y_lgbm"),
-                      ("移动平均4周", "y_ma4"), ("上周值", "y_naive")]:
-        rows.append({"模型": name, **_score(out["y_true"], out[col])})
+
+MODELS = [("融合模型（LGBM+4周均值）", "y_lgbm"), ("移动平均4周", "y_ma4"), ("上周值", "y_naive")]
+
+
+def backtest(df: pd.DataFrame, horizon: int = HORIZON):
+    """单折回测（最后 horizon 周），用于画图。"""
+    d = df.dropna(subset=["lag4"]).copy()
+    weeks = sorted(d["week"].unique())
+    out = _fold_pred(d, weeks[-horizon])
+
+    rows = [{"模型": name, **_score(out["y_true"], out[col])} for name, col in MODELS]
     metrics = pd.DataFrame(rows).set_index("模型")
     print("\n[forecast] 回测指标（最后 %d 周）" % horizon)
     print(metrics.round(3).to_string())
-    return out, metrics, model
+    return out, metrics, None
+
+
+def backtest_folds(df: pd.DataFrame, horizon: int = HORIZON, n_folds: int = 4):
+    """滚动多折回测：每折训练集都只用到该折起点之前的数据。
+
+    返回 (合并后的预测明细, 各折指标表, 长表明细)。
+    比单折更能说明"0.5 的 WAPE 不是某一段时间窗口的运气"。
+    """
+    d = df.dropna(subset=["lag4"]).copy()
+    weeks = sorted(d["week"].unique())
+
+    outs, rows = [], []
+    for i in range(n_folds, 0, -1):
+        cut = weeks[-horizon * i]
+        out = _fold_pred(d, cut)
+        tag = f"F{n_folds - i + 1} ({pd.Timestamp(cut).date()})"
+        out["fold"] = f"F{n_folds - i + 1}"
+        outs.append(out)
+        for name, col in MODELS:
+            rows.append({"折": tag, "模型": name, **_score(out["y_true"], out[col])})
+
+    long = pd.DataFrame(rows)
+    table = (long.pivot(index="模型", columns="折", values="WAPE")
+             .reindex([m for m, _ in MODELS]))
+    table["均值"] = table.mean(axis=1).round(4)
+    table["标准差"] = table.drop(columns="均值").std(axis=1).round(4)
+
+    print(f"\n[forecast] 滚动 {n_folds} 折回测（每折 {horizon} 周）WAPE：")
+    print(table.round(3).to_string())
+
+    pooled = pd.concat(outs, ignore_index=True)
+    return pooled, table, long
 
 
 def _score(y: pd.Series, yhat: pd.Series) -> dict:
